@@ -1,0 +1,40 @@
+
+@startuml
+left to right direction
+
+actor "Сотрудник склада" as Employee
+actor "Руководитель склада" as Manager
+actor "Системный администратор" as Admin
+actor "Внешняя система\nуправления роботами" as RobotSystem
+
+rectangle "Информационная система\nинвентаризации товаров" {
+
+  usecase "UC-01 [FR-01]\nПросмотр списка товаров" as UC01
+  usecase "UC-02 [FR-02]\nУправление справочником товаров" as UC02
+  usecase "UC-03 [FR-03]\nСоздание задания на инвентаризацию" as UC03
+  usecase "UC-04 [FR-04]\nПолучение данных роботов" as UC04
+  usecase "UC-05 [FR-05]\nСохранение результатов" as UC05
+  usecase "UC-06 [FR-06]\nСравнение остатков" as UC06
+  usecase "UC-07 [FR-07]\nВыявление расхождений" as UC07
+  usecase "UC-08 [FR-08]\nФормирование отчёта" as UC08
+  usecase "UC-09 [FR-09]\nПросмотр истории инвентаризаций" as UC09
+  usecase "UC-10 [FR-10]\nУправление пользователями" as UC10
+}
+
+Employee -- UC01
+Employee -- UC03
+Employee -- UC05
+Employee -- UC06
+Employee -- UC07
+
+Manager -- UC08
+Manager -- UC09
+
+Admin -- UC02
+Admin -- UC10
+
+RobotSystem -- UC04
+
+UC06 ..> UC07 : <<include>>
+
+@enduml
