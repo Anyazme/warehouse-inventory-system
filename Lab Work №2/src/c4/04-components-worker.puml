@@ -1,0 +1,49 @@
+@startuml
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Component.puml
+
+title C4 Level 3 — Components of Simulation Worker
+
+Container_Boundary(worker, "Simulation Worker — Python 3.12") {
+
+    Component(consumer, "InventoryTaskConsumer", "[Component] Python / AMQP",
+    "Получает задания на инвентаризацию из очереди сообщений.")
+
+    Component(validator, "TaskValidator", "[Component] Python",
+    "Проверяет корректность задания и доступность указанных складских зон.")
+
+    Component(coordinator, "SimulationCoordinator", "[Component] Python",
+    "Управляет процессом симуляции и координирует работу остальных компонентов.")
+
+    Component(warehouse, "WarehouseStateProvider", "[Component] Python",
+    "Предоставляет симулятору сведения о товарах, складских ячейках и их расположении.")
+
+    Component(route, "RobotRouteSimulator", "[Component] Python",
+    "Моделирует перемещение мобильных роботов по складским зонам.")
+
+    Component(observation, "ProductObservationGenerator", "[Component] Python",
+    "Формирует имитационные данные о проверенных товарах и обнаруженных количествах.")
+
+    Component(aggregator, "ResultAggregator", "[Component] Python",
+    "Объединяет данные симуляции в общий результат выполнения задания.")
+
+    Component(publisher, "InventoryResultPublisher", "[Component] Python / AMQP",
+    "Отправляет результаты симуляции в очередь сообщений для обработки Backend API.")
+}
+
+ContainerQueue(queue, "RabbitMQ", "AMQP", "Передача заданий и результатов между контейнерами")
+
+Rel(queue, consumer, "Передаёт задание", "AMQP")
+Rel(consumer, validator, "Передаёт задание на проверку", "In-process call")
+Rel(validator, coordinator, "Передаёт проверенное задание", "In-process call")
+
+Rel(coordinator, warehouse, "Запрашивает состояние склада", "In-process call")
+Rel(coordinator, route, "Запускает моделирование маршрутов", "In-process call")
+Rel(coordinator, observation, "Запускает генерацию наблюдений", "In-process call")
+
+Rel(route, aggregator, "Передаёт данные о перемещениях", "In-process call")
+Rel(observation, aggregator, "Передаёт результаты проверки товаров", "In-process call")
+Rel(aggregator, publisher, "Передаёт итоговый результат", "In-process call")
+Rel(publisher, queue, "Публикует результат симуляции", "AMQP")
+
+SHOW_LEGEND()
+@enduml
