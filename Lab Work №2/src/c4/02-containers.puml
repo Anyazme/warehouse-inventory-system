@@ -1,0 +1,40 @@
+@startuml
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Container.puml
+
+title C4 Level 2 — Container Diagram
+
+Person(employee, "Сотрудник склада")
+Person(manager, "Руководитель склада")
+Person(admin, "Системный администратор")
+
+System_Boundary(system, "ИС автоматизации инвентаризации") {
+
+    Container(web, "Web-интерфейс", "SPA, React 18 + Vite",
+    "Пользовательский интерфейс для работы с товарами, заданиями и результатами инвентаризации.")
+
+    Container(api, "Backend API", "Python 3.12 + FastAPI",
+    "Обрабатывает запросы пользователей, реализует бизнес-логику и взаимодействует с хранилищем и очередью.")
+
+    ContainerQueue(queue, "Брокер сообщений", "RabbitMQ",
+    "Передаёт задания на инвентаризацию Worker и принимает результаты симуляции.")
+
+    Container(worker, "Simulation Worker", "Python 3.12",
+    "Имитирует работу мобильных роботов, формирует данные о перемещениях и результатах проверки товаров.")
+
+    ContainerDb(database, "База данных", "PostgreSQL 16",
+    "Хранит товары, складские ячейки, задания, результаты инвентаризации, расхождения и пользователей.")
+}
+
+Rel(employee, web, "Работает с системой", "HTTPS")
+Rel(manager, web, "Просматривает отчёты и результаты", "HTTPS")
+Rel(admin, web, "Управляет пользователями", "HTTPS")
+
+Rel(web, api, "Отправляет запросы и получает ответы", "HTTPS / REST / JSON")
+Rel(api, database, "Читает и сохраняет данные", "SQL")
+Rel(api, queue, "Публикует задания на инвентаризацию", "AMQP")
+Rel(queue, worker, "Передаёт задания симулятору", "AMQP")
+Rel(worker, queue, "Публикует результаты симуляции", "AMQP")
+Rel(queue, api, "Передаёт результаты для обработки", "AMQP")
+
+SHOW_LEGEND()
+@enduml
