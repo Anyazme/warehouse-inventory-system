@@ -1,0 +1,68 @@
+@startuml
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Component.puml
+
+title C4 Level 3 — Components of Backend API
+
+Container_Boundary(api, "Backend API — Python 3.12 + FastAPI") {
+
+    Component(controller, "ApiController", "[Component] FastAPI",
+    "Принимает HTTP-запросы пользователей и передаёт их соответствующим сервисам.")
+
+    Component(catalog, "CatalogService", "[Component] Python",
+    "Управляет справочником товаров и складских ячеек.")
+
+    Component(inventory, "InventoryService", "[Component] Python",
+    "Создаёт задания на инвентаризацию и предоставляет историю их выполнения.")
+
+    Component(results, "ResultProcessingService", "[Component] Python",
+    "Обрабатывает полученные от Worker результаты и сохраняет их.")
+
+    Component(comparison, "InventoryComparisonService", "[Component] Python",
+    "Сравнивает фактические и учётные остатки, выявляет расхождения.")
+
+    Component(report, "ReportService", "[Component] Python",
+    "Формирует отчёты по результатам инвентаризации.")
+
+    Component(users, "UserAccessService", "[Component] Python",
+    "Управляет учётными записями и проверяет права доступа пользователей.")
+
+    Component(productRepo, "ProductRepository", "[Component] SQLAlchemy",
+    "Выполняет операции чтения и изменения данных о товарах.")
+
+    Component(inventoryRepo, "InventoryRepository", "[Component] SQLAlchemy",
+    "Сохраняет задания, результаты, историю и выявленные расхождения.")
+
+    Component(userRepo, "UserRepository", "[Component] SQLAlchemy",
+    "Работает с данными пользователей и их ролями.")
+
+    Component(broker, "MessageBrokerAdapter", "[Component] Python / AMQP",
+    "Публикует задания в RabbitMQ и получает сообщения с результатами симуляции.")
+}
+
+ContainerDb(database, "PostgreSQL", "PostgreSQL 16", "Хранение данных системы")
+ContainerQueue(queue, "RabbitMQ", "AMQP", "Обмен заданиями и результатами")
+
+Rel(controller, catalog, "Вызывает методы", "In-process call")
+Rel(controller, inventory, "Вызывает методы", "In-process call")
+Rel(controller, report, "Запрашивает отчёты", "In-process call")
+Rel(controller, users, "Передаёт запросы управления пользователями", "In-process call")
+
+Rel(catalog, productRepo, "Получает и изменяет товары", "In-process call")
+Rel(inventory, inventoryRepo, "Создаёт задания и получает историю", "In-process call")
+Rel(inventory, broker, "Передаёт задание на симуляцию", "In-process call")
+
+Rel(broker, results, "Передаёт полученный результат", "In-process call")
+Rel(results, comparison, "Передаёт данные для сравнения", "In-process call")
+Rel(results, inventoryRepo, "Сохраняет результаты", "In-process call")
+Rel(comparison, inventoryRepo, "Сохраняет расхождения", "In-process call")
+Rel(report, inventoryRepo, "Получает данные для отчёта", "In-process call")
+Rel(users, userRepo, "Работает с учётными записями", "In-process call")
+
+Rel(productRepo, database, "Читает и изменяет данные", "SQL")
+Rel(inventoryRepo, database, "Читает и сохраняет данные", "SQL")
+Rel(userRepo, database, "Читает и сохраняет данные", "SQL")
+
+Rel(broker, queue, "Публикует задания и получает результаты", "AMQP")
+
+SHOW_LEGEND()
+@enduml
