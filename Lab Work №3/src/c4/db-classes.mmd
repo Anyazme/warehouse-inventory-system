@@ -1,0 +1,54 @@
+
+erDiagram
+    USERS {
+        int id PK "NOT NULL, UNIQUE"
+        varchar full_name "NOT NULL"
+        varchar email UK "NOT NULL, UNIQUE"
+        varchar password_hash "NOT NULL"
+        varchar role "NOT NULL"
+    }
+
+    WAREHOUSE_ZONES {
+        int id PK "NOT NULL, UNIQUE"
+        varchar name "NOT NULL, UNIQUE"
+        varchar description "NULL"
+    }
+
+    PRODUCTS {
+        int id PK "NOT NULL, UNIQUE"
+        varchar article UK "NOT NULL, UNIQUE"
+        varchar name "NOT NULL"
+        int accounting_quantity "NOT NULL"
+        int zone_id FK "NOT NULL"
+    }
+
+    INVENTORY_TASKS {
+        int id PK "NOT NULL, UNIQUE"
+        int created_by FK "NOT NULL"
+        int zone_id FK "NOT NULL"
+        varchar status "NOT NULL"
+        datetime created_at "NOT NULL"
+    }
+
+    INVENTORY_RESULTS {
+        int id PK "NOT NULL, UNIQUE"
+        int task_id FK "NOT NULL"
+        int product_id FK "NOT NULL"
+        int actual_quantity "NOT NULL"
+        datetime checked_at "NOT NULL"
+    }
+
+    DISCREPANCIES {
+        int id PK "NOT NULL, UNIQUE"
+        int result_id FK "NOT NULL, UNIQUE"
+        int difference "NOT NULL"
+        varchar description "NULL"
+        datetime detected_at "NOT NULL"
+    }
+
+    USERS ||--o{ INVENTORY_TASKS : creates
+    WAREHOUSE_ZONES ||--o{ PRODUCTS : contains
+    WAREHOUSE_ZONES ||--o{ INVENTORY_TASKS : assigned_to
+    INVENTORY_TASKS ||--o{ INVENTORY_RESULTS : contains
+    PRODUCTS ||--o{ INVENTORY_RESULTS : checked_in
+    INVENTORY_RESULTS ||--o| DISCREPANCIES : may_have
