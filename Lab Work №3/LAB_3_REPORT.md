@@ -39,7 +39,7 @@
 
 На диаграмме показана общая структура системы и взаимодействие её основных частей. Для дальнейшей разработки выделен контейнер Backend API, так как в нём находится логика обработки запросов и создания задач инвентаризации.
 
-![Диаграмма контейнеров](./docs/c4/02_3-containers.png)
+![Диаграмма контейнеров](./docs/02_3-containers.png)
 
 Детализируемый контейнер: **Backend API**.
 
@@ -49,7 +49,7 @@
 
 На диаграмме показано внутреннее устройство Backend API. Каждый компонент выполняет свою задачу: принимает запросы, обрабатывает данные, выполняет операции и взаимодействует с базой данных.
 
-![Диаграмма компонентов](./docs/c4/03_3-components-api.png)
+![Диаграмма компонентов](./docs/03_3-components-api.png)
 
 | № | Компонент | Роль | Функциональное требование | Файл с кодом |
 |---|---|---|---|---|
@@ -80,56 +80,56 @@
 
 ## 4. Модель базы данных
 
-На диаграмме представлена структура базы данных системы. Она включает шесть основных сущностей: пользователей, зоны склада, товары, задачи инвентаризации, результаты проверки и обнаруженные расхождения.
+На диаграмме представлена структура базы данных системы. Она включает основные сущности, необходимые для хранения пользователей, товаров, зон склада, задач инвентаризации и результатов проверки.
 
 ![Модель базы данных](./docs/db-classes.png)
 
 ```mermaid
 erDiagram
     USERS {
-        int id PK "NOT NULL"
-        varchar full_name "NOT NULL"
-        varchar email UK "NOT NULL UNIQUE"
-        varchar password_hash "NOT NULL"
-        varchar role "NOT NULL"
+        int id PK
+        varchar full_name
+        varchar email UK
+        varchar password_hash
+        varchar role
     }
 
     WAREHOUSE_ZONES {
-        int id PK "NOT NULL"
-        varchar name UK "NOT NULL UNIQUE"
-        varchar description "NULL"
+        int id PK
+        varchar name UK
+        varchar description
     }
 
     PRODUCTS {
-        int id PK "NOT NULL"
-        varchar article UK "NOT NULL UNIQUE"
-        varchar name "NOT NULL"
-        int accounting_quantity "NOT NULL"
-        int zone_id FK "NOT NULL"
+        int id PK
+        varchar article UK
+        varchar name
+        int accounting_quantity
+        int zone_id FK
     }
 
     INVENTORY_TASKS {
-        int id PK "NOT NULL"
-        int created_by FK "NOT NULL"
-        int zone_id FK "NOT NULL"
-        varchar status "NOT NULL"
-        datetime created_at "NOT NULL"
+        int id PK
+        int created_by FK
+        int zone_id FK
+        varchar status
+        datetime created_at
     }
 
     INVENTORY_RESULTS {
-        int id PK "NOT NULL"
-        int task_id FK "NOT NULL"
-        int product_id FK "NOT NULL"
-        int actual_quantity "NOT NULL"
-        datetime checked_at "NOT NULL"
+        int id PK
+        int task_id FK
+        int product_id FK
+        int actual_quantity
+        datetime checked_at
     }
 
     DISCREPANCIES {
-        int id PK "NOT NULL"
-        int result_id FK, UK "NOT NULL UNIQUE"
-        int difference "NOT NULL"
-        varchar description "NULL"
-        datetime detected_at "NOT NULL"
+        int id PK
+        int result_id FK
+        int difference
+        varchar description
+        datetime detected_at
     }
 
     USERS ||--o{ INVENTORY_TASKS : creates
@@ -144,7 +144,7 @@ erDiagram
 
 В таблице `USERS` хранятся данные пользователей системы, а в `WAREHOUSE_ZONES` — информация о зонах склада. Таблица `PRODUCTS` содержит сведения о товарах и их учётном количестве. В `INVENTORY_TASKS` сохраняются задачи инвентаризации, а в `INVENTORY_RESULTS` — результаты проверки товаров. Если обнаруживается расхождение между учётным и фактическим количеством, оно записывается в `DISCREPANCIES`.
 
-Связи между таблицами показывают, что один пользователь может создать несколько задач, одна задача может содержать несколько результатов, а у одного результата может быть не более одного расхождения. Первичные ключи (`PK`) определяют уникальные записи, внешние ключи (`FK`) связывают таблицы, а уникальные ограничения (`UK`) не позволяют создавать повторяющиеся значения.
+Связи между таблицами показывают, что один пользователь может создать несколько задач, одна задача может содержать несколько результатов, а у одного результата может быть не более одного расхождения. Первичные ключи (`PK`) определяют записи, внешние ключи (`FK`) связывают таблицы, а уникальные ограничения (`UK`) не позволяют создавать повторяющиеся значения.
 
 ---
 
