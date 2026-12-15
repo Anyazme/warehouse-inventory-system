@@ -1,44 +1,60 @@
 
 @startuml
-!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Container.puml
-
 title C4 Level 2 — Container Diagram
+left to right direction
 
-AddElementTag("code", $bgColor="#FFF2CC", $fontColor="#333333", $borderColor="#C49A35", $legendText="Контейнер, для которого будет представлен код")
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam roundcorner 15
+skinparam packageStyle rectangle
+skinparam ArrowColor #555555
+skinparam ArrowThickness 1.2
 
-Person(employee, "Сотрудник склада")
-Person(manager, "Руководитель склада")
-Person(admin, "Системный администратор")
-
-System_Boundary(system, "ИС автоматизации инвентаризации") {
-
-    Container(web, "Web-интерфейс", "SPA, React 18 + Vite",
-    "Пользовательский интерфейс для работы с товарами, заданиями и результатами инвентаризации.")
-
-    Container(api, "Backend API", "Python 3.12 + FastAPI",
-    "Обрабатывает запросы пользователей, реализует бизнес-логику и взаимодействует с хранилищем и очередью.",
-    $tags="code")
-
-    ContainerQueue(queue, "Брокер сообщений", "RabbitMQ",
-    "Передаёт задания на инвентаризацию Worker и принимает результаты симуляции.")
-
-    Container(worker, "Simulation Worker", "Python 3.12",
-    "Имитирует работу мобильных роботов, формирует данные о перемещениях и результатах проверки товаров.")
-
-    ContainerDb(database, "База данных", "PostgreSQL 16",
-    "Хранит товары, складские ячейки, задания, результаты инвентаризации, расхождения и пользователей.")
+skinparam rectangle {
+    BorderColor #52677D
+    FontColor #263445
+    BackgroundColor #F4F7FA
 }
 
-Rel(employee, web, "Работает с системой", "HTTPS")
-Rel(manager, web, "Просматривает отчёты и результаты", "HTTPS")
-Rel(admin, web, "Управляет пользователями", "HTTPS")
+skinparam package {
+    BorderColor #52677D
+    FontColor #263445
+    BackgroundColor #FFFFFF
+}
 
-Rel(web, api, "Отправляет запросы и получает ответы", "HTTPS / REST / JSON")
-Rel(api, database, "Читает и сохраняет данные", "SQL")
-Rel(api, queue, "Публикует задания на инвентаризацию", "AMQP")
-Rel(queue, worker, "Передаёт задания симулятору", "AMQP")
-Rel(worker, queue, "Публикует результаты симуляции", "AMQP")
-Rel(queue, api, "Передаёт результаты для обработки", "AMQP")
+actor "Сотрудник склада" as employee
+actor "Руководитель склада" as manager
+actor "Системный администратор" as admin
 
-SHOW_LEGEND()
+rectangle "ИС автоматизации инвентаризации" as system {
+
+    rectangle "Web-интерфейс\n[Container]\n\nSPA, React 18 + Vite\n\nПользовательский интерфейс\nдля работы с товарами,\nзаданиями и результатами" as web #EAF2F8
+
+    rectangle "Backend API\n[Container — CODE]\n\nPython 3.12 + FastAPI\n\nОбрабатывает запросы,\nреализует бизнес-логику,\nработает с БД и очередью" as api #FFF2CC
+
+    queue "Брокер сообщений\n[Container]\n\nRabbitMQ\n\nПередаёт задания Worker\nи принимает результаты" as queue #EAF2F8
+
+    rectangle "Simulation Worker\n[Container]\n\nPython 3.12\n\nСимулирует работу мобильных\nроботов и формирует результаты" as worker #EAF2F8
+
+    database "База данных\n[Container]\n\nPostgreSQL 16\n\nХранит товары, задания,\nрезультаты, расхождения\nи пользователей" as database #EAF2F8
+}
+
+employee --> web : Работает с системой\nHTTPS
+manager --> web : Просматривает отчёты\nHTTPS
+admin --> web : Управляет пользователями\nHTTPS
+
+web --> api : REST / JSON\nHTTPS
+api --> database : SQL
+api --> queue : Публикует задания\nAMQP
+queue --> worker : Передаёт задания\nAMQP
+worker --> queue : Публикует результаты\nAMQP
+queue --> api : Передаёт результаты\nAMQP
+
+legend bottom
+|= Обозначение |= Значение |
+|<#FFF2CC>| Контейнер, для которого будет представлен программный код |
+|<#EAF2F8>| Остальные контейнеры системы |
+endlegend
+
 @enduml
