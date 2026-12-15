@@ -1,0 +1,83 @@
+
+@startuml
+title UC-03 — Создание задания и проведение инвентаризации
+
+actor "Сотрудник склада" as Employee
+participant "Web-интерфейс\n(React)" as Web
+participant "ApiController" as API
+participant "InventoryService" as Inventory
+participant "InventoryRepository" as InventoryRepo
+database "PostgreSQL" as DB
+participant "MessageBrokerAdapter" as Broker
+queue "RabbitMQ" as Queue
+participant "Simulation Worker" as Worker
+participant "ResultProcessingService" as Results
+participant "InventoryComparisonService" as Comparison
+participant "ProductRepository" as ProductRepo
+participant "ReportService" as Report
+
+== Создание задания ==
+
+Employee -> Web: submitInventoryTask(zoneId)
+Web -> API: createInventoryTask(userId, zoneId)
+API -> Inventory: createTask(userId, zoneId)
+
+Inventory -> Inventory: validateTaskData(userId, zoneId)
+
+alt Некорректные данные задания
+    Inventory --> API: ValidationError(message)
+    API --> Web: 400 Bad Request
+    Web --> Employee: showError(message)
+else Данные корректны
+    Inventory -> InventoryRepo: saveTask(task)
+    InventoryRepo -> DB: INSERT INTO inventory_tasks
+    DB --> InventoryRepo: taskId
+    InventoryRepo --> Inventory: taskId
+
+    Inventory -> Broker: publishInventoryTask(taskId, zoneId)
+    Broker -> Queue: publish(taskId, zoneId)
+    Queue -> Worker: receiveTask(taskId, zoneId)
+
+    Inventory --> API: TaskCreated(taskId)
+    API --> Web: 201 Created(taskId)
+    Web --> Employee: showTaskCreated(taskId)
+
+    == Симуляция инвентаризации ==
+
+    Worker -> Worker: simulateInventory(taskId, zoneId)
+    Worker -> Queue: publishResult(taskId, observations)
+    Queue -> Broker: consumeResult(taskId, observations)
+    Broker -> Results: processResult(taskId, observations)
+
+    Results -> Comparison: compareStock(taskId, observations)
+    Comparison -> ProductRepo: getAccountingStock(productIds)
+    ProductRepo -> DB: SELECT product stock
+    DB --> ProductRepo: accountingStock
+    ProductRepo --> Comparison: accountingStock
+
+    Comparison -> Comparison: findDiscrepancies(observations, accountingStock)
+    Comparison -> InventoryRepo: saveDiscrepancies(taskId, discrepancies)
+    InventoryRepo -> DB: INSERT INTO discrepancies
+    DB --> InventoryRepo: saveConfirmation
+    InventoryRepo --> Comparison: saved
+
+    Results -> InventoryRepo: saveResults(taskId, observations)
+    InventoryRepo -> DB: INSERT INTO inventory_results
+    DB --> InventoryRepo: saveConfirmation
+    InventoryRepo --> Results: saved
+
+    == Формирование отчёта ==
+
+    Employee -> Web: requestReport(taskId)
+    Web -> API: getInventoryReport(taskId)
+    API -> Report: generateReport(taskId)
+    Report -> InventoryRepo: getReportData(taskId)
+    InventoryRepo -> DB: SELECT task, results, discrepancies
+    DB --> InventoryRepo: reportData
+    InventoryRepo --> Report: reportData
+    Report --> API: inventoryReport
+    API --> Web: 200 OK(inventoryReport)
+    Web --> Employee: showReport(inventoryReport)
+end
+
+@enduml
